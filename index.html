@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alina's dSAT - Command of Evidence (Day 4 Mastery)</title>
+    <style>
+        :root {
+            --bluebook-dark: #1e1e1e;
+            --bluebook-header: #f2f2f2;
+            --bluebook-border: #d2d2d2;
+            --bluebook-blue: #0077c8;
+            --bluebook-light-bg: #fafafa;
+            --success: #28a745;
+            --danger: #dc3545;
+            --warning: #ffc107;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--bluebook-dark); display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .app-container { width: 95vw; height: 90vh; background-color: #fff; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.3); position: relative; }
+        
+        /* Header */
+        header { background-color: var(--bluebook-header); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--bluebook-border); font-weight: 600; color: #333; }
+        .timer { font-family: monospace; font-size: 1.2em; background: #e0e0e0; padding: 5px 12px; border-radius: 4px; font-weight: bold; transition: background-color 0.3s; }
+        .timer.urgent { background: var(--danger); color: white; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.8; } 100% { opacity: 1; } }
+        .teacher-link { font-size: 0.85em; color: #777; cursor: pointer; text-decoration: underline; margin-left: 15px; }
+        .teacher-link:hover { color: var(--bluebook-blue); }
+
+        /* Views */
+        .view-section { display: none; flex: 1; overflow: hidden; }
+        .view-section.active { display: flex; }
+        
+        /* Split Screen */
+        .split-screen { flex: 1; width: 100%; display: flex;}
+        .left-panel { flex: 1; padding: 40px; border-right: 2px solid var(--bluebook-border); overflow-y: auto; background-color: var(--bluebook-light-bg); }
+        .passage { font-family: Georgia, serif; font-size: 1.25em; line-height: 1.8; color: #222; }
+        .right-panel { flex: 1; padding: 40px; overflow-y: auto; display: flex; flex-direction: column; }
+        .question-text { font-size: 1.15em; font-weight: bold; margin-bottom: 20px; color: #222; }
+        
+        /* Direction Checker */
+        .direction-checker { background-color: #fff3cd; border: 2px dashed #ffc107; padding: 15px; border-radius: 6px; margin-bottom: 25px; }
+        .direction-checker label { font-weight: bold; color: #856404; display: block; margin-bottom: 10px; }
+        .direction-checker select { padding: 8px; font-size: 1em; width: 100%; border-radius: 4px; border: 1px solid #ffc107; }
+        
+        /* Options */
+        .options-list { list-style: none; display: flex; flex-direction: column; gap: 15px; margin-bottom: 30px; }
+        .option-item { border: 1px solid var(--bluebook-border); border-radius: 6px; padding: 15px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: flex-start; }
+        .option-item:hover { background-color: #f0f8ff; border-color: var(--bluebook-blue); }
+        .option-item.selected { background-color: #e6f3ff; border: 2px solid var(--bluebook-blue); box-shadow: 0 0 0 1px var(--bluebook-blue); }
+        .letter-circle { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #777; display: flex; justify-content: center; align-items: center; font-weight: bold; margin-right: 15px; flex-shrink: 0; }
+        .option-item.selected .letter-circle { background-color: var(--bluebook-blue); color: white; border-color: var(--bluebook-blue); }
+        .option-content { font-size: 1.05em; line-height: 1.5; color: #333; }
+        
+        /* Buttons */
+        .controls { display: flex; justify-content: space-between; margin-top: auto; }
+        button { padding: 10px 25px; font-size: 1em; font-weight: 600; border: none; border-radius: 20px; cursor: pointer; transition: 0.2s; }
+        .btn-submit { background-color: var(--bluebook-blue); color: white; }
+        .btn-submit:hover { background-color: #005f9e; }
+        .btn-next { background-color: #333; color: white; display: none; }
+        .btn-next:hover { background-color: #000; }
+        
+        .feedback { display: none; margin-top: 20px; padding: 20px; border-radius: 6px; font-size: 1.05em; line-height: 1.6; }
+        .feedback.correct { background-color: #d4edda; border-left: 5px solid var(--success); }
+        .feedback.incorrect { background-color: #f8d7da; border-left: 5px solid var(--danger); }
+        .pathology { margin-top: 10px; background: rgba(255,255,255,0.7); padding: 12px; border-radius: 4px; font-size: 0.95em; }
+        
+        .progress-bar { height: 4px; background: var(--bluebook-border); width: 100%;}
+        .progress-fill { height: 100%; background: var(--bluebook-blue); width: 0%; transition: width 0.3s; }
+
+        .center-view { flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 40px; width: 100%; overflow-y: auto; }
+        .code-box { background: #f4f4f4; border: 1px solid #ccc; padding: 15px; margin: 20px 0; border-radius: 5px; word-break: break-all; font-family: monospace; font-size: 1.1em; user-select: all; max-width: 600px;}
+        
+        /* Teacher Portal */
+        .teacher-container { width: 80%; max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+        textarea { width: 100%; height: 100px; padding: 10px; font-family: monospace; border-radius: 5px; border: 1px solid #ccc; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid var(--bluebook-border); padding: 12px; text-align: left; }
+        th { background-color: var(--bluebook-header); }
+        .pass { color: var(--success); font-weight: bold; }
+        .fail { color: var(--danger); font-weight: bold; }
+        .stats-summary { display: flex; justify-content: space-between; background: #e8f4f8; padding: 15px; border-radius: 5px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+    <header>
+        <div id="q-counter">Question 1 of 15</div>
+        <div>
+            Day 4: Advanced Consolidation (71s/Question Pace)
+            <span class="teacher-link" onclick="openTeacherPortal()">[Teacher Portal]</span>
+        </div>
+        <div class="timer" id="timer-display">17:45</div>
+    </header>
+    
+    <div class="view-section active" id="quiz-view">
+        <div class="split-screen">
+            <div class="left-panel">
+                <div class="passage" id="passage-text">Loading passage...</div>
+            </div>
+            <div class="right-panel">
+                <div class="question-text" id="question-text">Loading question...</div>
+                
+                <div class="direction-checker">
+                    <label>🚨 VARIABLE MATCHING PROTOCOL</label>
+                    <select id="direction-dropdown">
+                        <option value="">-- Support (+) or Weaken (-) ? --</option>
+                        <option value="Support">Support (+)</option>
+                        <option value="Weaken">Weaken (-)</option>
+                    </select>
+                </div>
+                
+                <ul class="options-list" id="options-list"></ul>
+                
+                <div class="controls">
+                    <button class="btn-submit" id="submit-btn" onclick="checkAnswer()">Submit Answer</button>
+                    <button class="btn-next" id="next-btn" onclick="nextQuestion()">Next Question ➡️</button>
+                    <button class="btn-submit" id="finish-btn" onclick="finishTest()" style="display:none; background-color: var(--success);">Generate Report</button>
+                </div>
+                
+                <div class="feedback" id="feedback-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="view-section center-view" id="completion-view">
+        <h2 id="end-title">🎉 Day 4 Challenge Complete!</h2>
+        <p style="margin-top: 15px; font-size: 1.1em;" id="end-msg">Copy the code below for your teacher's portal.</p>
+        <div class="code-box" id="submission-code">Generating code...</div>
+        <button class="btn-submit" onclick="copyCode()">Copy Code</button>
+    </div>
+
+    <div class="view-section center-view" id="teacher-view" style="align-items: flex-start; text-align: left;">
+        <div class="teacher-container">
+            <h2>👨‍🏫 Teacher Portal: Precision Analytics</h2>
+            <p>Paste the student's submission code below to decode their Day 4 session data.</p>
+            <textarea id="teacher-code-input" placeholder="Paste Base64 code here..."></textarea>
+            <button class="btn-submit" onclick="decodeData()">Decode Report</button>
+            <button class="btn-next" style="display:inline-block; margin-left: 10px;" onclick="returnToQuiz()">Back to Quiz</button>
+            
+            <div id="teacher-dashboard" style="display:none; width: 100%;">
+                <div class="stats-summary" id="stats-summary"></div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Q#</th>
+                            <th>Direction</th>
+                            <th>Student Answer</th>
+                            <th>Status</th>
+                            <th>Time Spent (s)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="report-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Day 4 Database: 15 Medium/Advanced Questions for Variable Matching
+    const questions = [
+        { passage: "Biologists studying a dense forest ecosystem observed that native oak trees heavily draped in an invasive climbing vine species, *P. lobata*, exhibited higher survival rates during severe hurricane seasons compared to oaks without the vine. Traditionally, invasive vines are thought to harm host trees by outcompeting them for sunlight. However, Dr. Vance hypothesizes that *P. lobata* actually benefits the oaks during extreme weather by acting as a biological anchor system.", question: "Which finding, if true, would most directly support Dr. Vance’s hypothesis?", direction: "Support", options: ["Oak trees covered in *P. lobata* produce 15% fewer acorns than unaffected trees due to reduced canopy sunlight.", "The tensile strength of *P. lobata* vines is strong enough to physically tether the canopy of the oak to adjacent stable structures, preventing uprooting.", "In forests with minimal wind exposure, oak trees without the vine grow significantly taller than those covered by *P. lobata*.", "Several species of native birds prefer to build their nests within the dense foliage created by the *P. lobata* vines."], correct: 1, pathology: "<b>Claim:</b> Vine = biological anchor benefiting oaks in storms.<br><b>Trap Analysis:</b> (B) provides the exact physical mechanism (tethering/preventing uprooting) proving the 'anchor' variable. (A) and (C) Weaken the idea that the vine is beneficial." },
+        { passage: "To combat rising obesity rates, a city government implemented a 20% tax specifically on sugary carbonated sodas. Critics argued that the tax would fail to improve public health, hypothesizing that consumers would simply switch to untaxed, equally sugary alternatives like fruit juices and sweetened teas, resulting in no actual reduction in sugar intake.", question: "Which data point from the year following the tax implementation most directly weakens the critics' hypothesis?", direction: "Weaken", options: ["Overall sales of sugary carbonated sodas dropped by 25% within the city limits.", "The total volume of sugar purchased across all beverage categories, including juices and teas, decreased by 14%.", "Sales of bottled water and zero-calorie diet sodas increased by 10%.", "The city utilized the revenue generated from the soda tax to fund public school physical education programs."], correct: 1, pathology: "<b>Claim:</b> Switch to other drinks = NO reduction in total sugar intake.<br><b>Trap Analysis:</b> (B) directly attacks the variable: total sugar across ALL beverages decreased. The substitution didn't offset the drop. (A) is a Deceptive Half-Truth (soda dropped, but doesn't address the 'switch to other sugary drinks' argument)." },
+        { passage: "Historian Alara Demir is analyzing the ancient city-state of Zylos. Unlike neighboring civilizations that built massive, ostentatious palaces for their rulers, Zylos features uniform housing structures across the entire settlement. Demir hypothesizes that Zylos operated as a highly egalitarian society, where wealth and social status were distributed evenly among all citizens rather than concentrated in a ruling elite.", question: "Which finding, if true, would most directly support Demir’s hypothesis?", direction: "Support", options: ["Written records from neighboring civilizations describe Zylos as a city of fierce warriors.", "Burial sites excavated across all districts of Zylos contain identical sets of modest pottery, with an absence of precious metals in any single tomb.", "The uniform housing structures in Zylos were constructed using a type of mudbrick that was inexpensive and easily sourced from the nearby river.", "Zylos eventually collapsed due to an inability to organize a centralized military defense against foreign invasions."], correct: 1, pathology: "<b>Claim:</b> Uniform structures = Egalitarian (wealth distributed evenly).<br><b>Trap Analysis:</b> (B) confirms the 'even distribution of wealth' variable via burial sites. (C) is an Irrelevant Variable (explains how they were built, not the social structure)." },
+        { passage: "Literary critics have long debated why the prolific 19th-century author Julian Cross published several of his most politically charged novels under a female pseudonym. The prevailing theory suggests Cross feared censorship and political persecution from the conservative government. Dr. Aris, however, hypothesizes a purely commercial motive: Cross used the pseudonym strictly to market to a specific demographic of female readers who predominantly purchased domestic fiction during that era.", question: "Which finding, if true, would most directly weaken Dr. Aris’s hypothesis?", direction: "Weaken", options: ["Sales records indicate that the novels published under the female pseudonym sold poorly compared to the novels published under Cross's real name.", "Cross’s personal diaries reveal he believed the female pseudonym would shield his family from retaliation by government officials angered by his books.", "Many female authors in the 19th century were forced to use male pseudonyms to ensure their work was taken seriously by literary critics.", "The novels published under the pseudonym featured predominantly male protagonists and focused on military campaigns."], correct: 1, pathology: "<b>Claim:</b> Pseudonym = Purely commercial motive (marketing to women).<br><b>Trap Analysis:</b> (B) destroys the 'commercial motive' by providing evidence for the 'political protection' motive. (A) is an Irrelevant Variable (poor sales don't prove his *intention* was not commercial)." },
+        { passage: "A software company instituted a permanent 'Work From Anywhere' policy, eliminating the requirement for employees to commute to a central office. The HR director hypothesized that this policy would significantly increase the company's overall productivity, arguing that employees would repurpose the hours previously spent commuting into additional time spent completing professional tasks.", question: "Which choice provides data from the company's internal metrics that most directly weakens the HR director's hypothesis?", direction: "Weaken", options: ["Surveys indicate that 85% of employees feel their work-life balance has improved since the policy was implemented.", "The average number of weekly coding tasks completed per employee decreased by 8% due to extended delays in asynchronous team communication.", "The company saved $2 million annually by terminating its lease on the downtown office building.", "Employees reported spending an average of 1.5 hours less per day traveling to and from work."], correct: 1, pathology: "<b>Claim:</b> No commute = Hours repurposed = Increased productivity.<br><b>Trap Analysis:</b> (B) directly attacks the 'productivity' variable. Tasks completed actually *decreased*. (D) is an Opposite/Support trap (proves they saved commute time, but doesn't address productivity)." },
+        { passage: "Astronomers have tracked the orbit of Exoplanet 9b, which features a highly erratic, elongated elliptical path around its host star. A common explanation for such orbits is a past close encounter with a rogue passing star that disrupted the planet's trajectory. However, Dr. Lin hypothesizes that Exoplanet 9b's orbit is currently being warped by the gravitational pull of an undiscovered, massive 'dark planet' located far in the outer edges of the same solar system.", question: "Which finding, if true, would most directly support Dr. Lin’s hypothesis?", direction: "Support", options: ["Computer simulations show that a single, historical encounter with a passing star would have ejected Exoplanet 9b completely out of the solar system.", "Telescopic data confirms that Exoplanet 9b's orbit continuously shifts in a precise mathematical pattern that can only be explained by a constant, active gravitational anchor.", "Other solar systems in the same galaxy frequently feature multiple gas giants orbiting at extreme distances from their host stars.", "The host star of Exoplanet 9b exhibits periodic dimming, indicating a large amount of cosmic dust orbiting the inner system."], correct: 1, pathology: "<b>Claim:</b> Erratic orbit = Caused by active pull of a hidden outer planet.<br><b>Trap Analysis:</b> (B) provides evidence of a 'constant, active gravitational anchor', matching the 'currently being warped' variable. (A) is a Deceptive Half-Truth (weakens the old theory, but doesn't actively support the new dark planet theory)." },
+        { passage: "A prominent medical school introduced virtual reality (VR) surgical simulators into its curriculum. The Dean hypothesized that students who practiced on the VR simulators would complete physical surgeries much faster than conventionally trained students, assuming the VR practice would rapidly develop superior hand-eye coordination and muscle memory.", question: "Which finding from a subsequent study would most directly weaken the Dean's hypothesis?", direction: "Weaken", options: ["VR-trained students completed surgeries 20% faster, but only because they skipped standard safety protocols that conventionally trained students strictly adhered to.", "The VR simulators cost the medical school three times as much to maintain as traditional cadaver labs.", "Students reported experiencing mild motion sickness during extended sessions on the VR surgical simulators.", "Conventional training methods require students to spend significantly more hours reading surgical textbooks than the VR training method."], correct: 0, pathology: "<b>Claim:</b> VR practice = Superior muscle memory = Faster surgeries.<br><b>Trap Analysis:</b> (A) introduces a fatal Alternative Cause (他因). They are faster, but NOT because of muscle memory; it's because they skip safety protocols. This destroys the 'superior coordination' mechanism." },
+        { passage: "Ornithologist Sarah Jenkins studies the great tit bird in both urban and rural environments. She notices that urban great tits sing their mating calls at a significantly higher volume than their rural counterparts. While some scientists suggest this is due to urban birds being naturally more aggressive, Jenkins hypothesizes that the increased volume is an active acoustic adaptation to ensure their calls are not drowned out by the constant, low-frequency rumble of city traffic.", question: "Which finding, if true, would most directly support Jenkins’s hypothesis?", direction: "Support", options: ["Urban great tits are observed engaging in physical territorial disputes 30% more frequently than rural great tits.", "When researchers played recordings of low-frequency traffic noise in a quiet rural forest, the resident great tits immediately increased the volume of their songs.", "The physical size of the syrinx (vocal organ) in urban great tits is identical to the size of the syrinx in rural great tits.", "Urban noise pollution has been linked to increased stress hormone levels in various species of city-dwelling wildlife."], correct: 1, pathology: "<b>Claim:</b> High volume = Acoustic adaptation to overcome traffic noise.<br><b>Trap Analysis:</b> (B) perfectly isolates the variable. When traffic noise is introduced to quiet birds, they react by getting louder, proving it's a direct response to noise, not natural aggression. (A) Supports the alternative 'aggression' theory." },
+        { passage: "Art historian Julian Vance is examining the late-career paintings of 18th-century artist Elara Vance. Her early works are characterized by vibrant, luminous colors, while her final three paintings feature almost exclusively dark, somber grays and blacks. Vance hypothesizes that this drastic shift in color palette was an unconscious reflection of the artist's rapidly deteriorating mental health and severe depression during her final years.", question: "Which finding, if true, would most directly weaken Vance’s hypothesis?", direction: "Weaken", options: ["Elara Vance's personal letters from her final years frequently describe her profound sense of isolation and despair.", "The final three paintings were commissioned by a wealthy patron who explicitly contracted Elara to create dark, melancholic pieces to match the aesthetic of his gothic mansion.", "Chemical analysis reveals that the vibrant pigments Elara used in her youth were highly toxic and caused severe physical ailments.", "Several contemporary artists of Elara's era also began utilizing darker color palettes as a stylistic rebellion against traditional academic art."], correct: 1, pathology: "<b>Claim:</b> Dark colors = Unconscious reflection of depression.<br><b>Trap Analysis:</b> (B) provides a True Alternative Meaning. The dark colors were a deliberate contractual obligation for a client's mansion, not an unconscious reflection of her mental state." },
+        { passage: "Public health officials in a coastal state want to reduce the incidence of severe sunburns among beachgoers. They tested two interventions: Beach A received massive billboards outlining the dangers of UV radiation, while Beach B received free, easily accessible sunscreen dispensing stations. The lead researcher hypothesized that lowering the physical barrier to access (dispensers) would be far more effective at preventing burns than purely educational interventions (billboards).", question: "Which data point from the summer study most directly supports the researcher's hypothesis?", direction: "Support", options: ["Surveys showed that beachgoers at Beach A were 50% more likely to correctly identify the peak hours of UV radiation than beachgoers at Beach B.", "Beach B reported a 40% decrease in severe sunburn cases treated at local clinics, compared to only a 5% decrease reported at Beach A.", "The cost of installing and maintaining the sunscreen dispensers at Beach B was fully subsidized by a local dermatology clinic.", "Beachgoers at Beach B used an average of 2 ounces of sunscreen per person over a 4-hour period."], correct: 1, pathology: "<b>Claim:</b> Dispensers (lower physical barrier) = More effective at preventing burns than education.<br><b>Trap Analysis:</b> (B) provides the exact comparative data matching the claim: the dispenser beach had a 40% drop in burns, vastly outperforming the education beach's 5%." },
+        { passage: "Linguist Dr. Aris is comparing two isolated indigenous languages, Korali and Venda. He discovers that both languages share nearly identical vocabulary words for basic agricultural concepts, such as 'irrigation,' 'plow,' and 'harvest.' Based on this lexical similarity, Dr. Aris hypothesizes that Korali and Venda must share a recent common ancestral mother-language.", question: "Which finding, if true, would most directly weaken Dr. Aris’s hypothesis?", direction: "Weaken", options: ["Korali and Venda also share similar vocabulary words for celestial bodies like the sun and moon.", "Grammatical analysis reveals that Korali uses a complex tonal system, while Venda relies entirely on strict subject-verb-object word order.", "Historical trade records show that the Korali and Venda tribes engaged in heavy agricultural commerce for centuries, frequently exchanging farming technologies.", "The indigenous elders of both the Korali and Venda tribes possess oral histories detailing a great migration from a shared mountain valley."], correct: 2, pathology: "<b>Claim:</b> Shared agricultural words = Shared common ancestral language.<br><b>Trap Analysis:</b> (C) introduces a fatal Alternative Cause (Loan Words). They share words because they traded farming tech for centuries, not because they share a mother-language. (A) and (D) are Opposite/Support traps." },
+        { passage: "A beverage company struggling with declining sales rebranded its flagship energy drink, replacing the bright neon packaging with earth tones and prominent 'All-Natural Ingredients' labels. The marketing team hypothesized that this rebranding successfully saved the product by attracting a new demographic of health-conscious, older consumers who previously avoided the neon aesthetic.", question: "Which data point from the post-rebranding sales report most directly weakens the marketing team's hypothesis?", direction: "Weaken", options: ["Sales among consumers aged 35-50 increased by 12% in the quarter following the rebranding.", "The company's primary competitor also launched an 'all-natural' energy drink during the same fiscal quarter.", "Post-rebranding sales spiked by 40% primarily because the company secretly doubled the drink's caffeine content, drawing in college students preparing for exams.", "Focus groups revealed that consumers found the earth-tone packaging more visually appealing than the neon packaging."], correct: 2, pathology: "<b>Claim:</b> Rebranding saved product = Attracted health-conscious older consumers.<br><b>Trap Analysis:</b> (B) shatters the variable. The sales spike wasn't from older health nuts liking the packaging; it was college kids buying it for the doubled caffeine. Pure Alternative Cause." },
+        { passage: "Paleontologists debate the metabolic nature of the dinosaur *T. rex*. Cold-blooded reptiles typically exhibit slow, irregular growth spurts dependent on environmental temperatures. However, Dr. Vance hypothesizes that *T. rex* was actually a warm-blooded endotherm, arguing that it possessed a hyper-accelerated metabolism capable of sustaining massive, rapid body growth over a very short evolutionary timeframe.", question: "Which finding, if true, would most directly support Dr. Vance’s hypothesis?", direction: "Support", options: ["Fossilized *T. rex* teeth show evidence of wear patterns consistent with crushing large, heavy bones.", "Cross-sections of *T. rex* leg bones reveal continuous, wide, and uninterrupted growth rings, a histological pattern identical to modern warm-blooded mammals.", "*T. rex* fossils are frequently found in geological formations that were known to have experienced severe, prolonged freezing temperatures.", "The skeletal structure of *T. rex* indicates it had a significantly smaller brain cavity compared to modern warm-blooded avian species."], correct: 1, pathology: "<b>Claim:</b> Warm-blooded = Accelerated, rapid, sustained growth.<br><b>Trap Analysis:</b> (B) provides the physical evidence (continuous, wide growth rings) that matches the accelerated growth patterns of known warm-blooded animals." },
+        { passage: "Architects designing a new corporate headquarters decided to replace traditional solid walls with massive, floor-to-ceiling glass windows. The lead architect hypothesized that flooding the office with natural sunlight would significantly improve employee morale and productivity, arguing that exposure to natural light regulates circadian rhythms and boosts mood.", question: "Which finding from a post-occupancy survey would most directly weaken the lead architect's hypothesis?", direction: "Weaken", options: ["The building's energy costs for heating and cooling increased by 20% due to the thermal inefficiency of the glass windows.", "Employees reported a 30% drop in productivity because the massive windows created intolerable screen glare and raised office temperatures uncomfortably high.", "Workers situated in the interior cubicles furthest from the windows reported the exact same mood levels as they did in the old building.", "The installation of the floor-to-ceiling windows required the project to exceed its initial construction budget by $1.5 million."], correct: 1, pathology: "<b>Claim:</b> Big windows = Natural light = Improved morale/productivity.<br><b>Trap Analysis:</b> (B) directly attacks the intended outcome. Productivity actually dropped 30% because the windows caused glare and heat. (A) and (D) are Irrelevant Variables (cost/efficiency don't address morale/productivity)." },
+        { passage: "Environmental scientists are testing methods to clean up soil heavily contaminated by industrial heavy metals. Traditional chemical treatments take months. Dr. Rhee hypothesizes that introducing a genetically modified strain of the *Pseudomonas* bacteria will be far more efficient, arguing that the bacteria will actively consume and metabolize the heavy metals into harmless byproducts much faster than chemical degradation.", question: "Which data point from the field test most directly supports Dr. Rhee's hypothesis?", direction: "Support", options: ["Soil treated with the *Pseudomonas* bacteria showed a 95% reduction in heavy metal toxicity within 14 days, whereas chemically treated soil took 60 days to reach the same level.", "The *Pseudomonas* bacteria strain was developed in a laboratory specifically to survive in highly acidic, nutrient-poor soil conditions.", "Chemical treatments occasionally produce secondary toxic byproducts that require additional filtration processes.", "The genetically modified bacteria population died off naturally within a week after all the heavy metals had been fully metabolized."], correct: 0, pathology: "<b>Claim:</b> Bacteria = Faster and more efficient than chemicals.<br><b>Trap Analysis:</b> (A) provides the exact comparative data proving the 'faster' variable: 14 days for bacteria vs 60 days for chemicals. (C) is a Deceptive Half-Truth (attacks chemicals, but doesn't prove the bacteria is *faster*)." }
+    ];
+
+    let currentQ = 0;
+    let selectedOptionIndex = null;
+    let questionStartTime = 0;
+    let studentSessionData = []; 
+    
+    // Strict Timer Logic: 15 questions * 71s = 1065s (17:45)
+    let timeLeft = 1065; 
+    let timerInterval;
+
+    const views = document.querySelectorAll('.view-section');
+    const passageEl = document.getElementById('passage-text');
+    const questionEl = document.getElementById('question-text');
+    const optionsListEl = document.getElementById('options-list');
+    const qCounterEl = document.getElementById('q-counter');
+    const progressFill = document.getElementById('progress');
+    const directionDropdown = document.getElementById('direction-dropdown');
+    const submitBtn = document.getElementById('submit-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const finishBtn = document.getElementById('finish-btn');
+    const feedbackBox = document.getElementById('feedback-box');
+    const timerDisplay = document.getElementById('timer-display');
+    const letters = ['A', 'B', 'C', 'D'];
+
+    function formatTime(seconds) {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function startTimer() {
+        timerDisplay.innerText = formatTime(timeLeft);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timerDisplay.innerText = formatTime(timeLeft);
+            
+            if(timeLeft <= 120) { // 2 minutes warning
+                timerDisplay.classList.add('urgent');
+            }
+            
+            if(timeLeft <= 0) {
+                clearInterval(timerInterval);
+                forceSubmitTest();
+            }
+        }, 1000);
+    }
+
+    function switchView(viewId) {
+        views.forEach(v => v.classList.remove('active'));
+        document.getElementById(viewId).classList.add('active');
+    }
+
+    function loadQuestion(index) {
+        if(index >= questions.length) return finishTest();
+
+        const q = questions[index];
+        passageEl.innerHTML = q.passage;
+        questionEl.innerHTML = q.question;
+        qCounterEl.innerText = `Question ${index + 1} of ${questions.length}`;
+        progressFill.style.width = `${((index) / questions.length) * 100}%`;
+        
+        directionDropdown.value = "";
+        directionDropdown.disabled = false;
+        selectedOptionIndex = null;
+        feedbackBox.style.display = 'none';
+        submitBtn.style.display = 'block';
+        nextBtn.style.display = 'none';
+        finishBtn.style.display = 'none';
+
+        questionStartTime = Date.now();
+
+        optionsListEl.innerHTML = '';
+        q.options.forEach((optText, i) => {
+            const li = document.createElement('li');
+            li.className = 'option-item';
+            li.onclick = () => selectOption(i);
+            li.innerHTML = `<div class="letter-circle">${letters[i]}</div><div class="option-content">${optText}</div>`;
+            optionsListEl.appendChild(li);
+        });
+    }
+
+    function selectOption(index) {
+        if(submitBtn.style.display === 'none') return;
+        selectedOptionIndex = index;
+        const items = document.querySelectorAll('.option-item');
+        items.forEach(item => item.classList.remove('selected'));
+        items[index].classList.add('selected');
+    }
+
+    function checkAnswer() {
+        const userDirection = directionDropdown.value;
+        const targetDirection = questions[currentQ].direction;
+
+        if (userDirection === "") {
+            alert("🚨 STOP! 🚨\nExecute Variable Matching Protocol: Select Support/Weaken first!");
+            return;
+        }
+        if (userDirection !== targetDirection) {
+            alert(`🚨 FATAL TRAP! 🚨\nQuestion asks to ${targetDirection}, but you selected ${userDirection}. Recalibrate immediately!`);
+            directionDropdown.value = "";
+            return;
+        }
+        if (selectedOptionIndex === null) {
+            alert("Select an option to proceed.");
+            return;
+        }
+
+        const timeTakenSeconds = Math.round((Date.now() - questionStartTime) / 1000);
+        const isCorrect = (selectedOptionIndex === questions[currentQ].correct);
+
+        studentSessionData.push({
+            qNum: currentQ + 1,
+            direction: targetDirection,
+            answer: letters[selectedOptionIndex],
+            status: isCorrect ? "PASS" : "FAIL",
+            time: timeTakenSeconds
+        });
+
+        directionDropdown.disabled = true;
+        submitBtn.style.display = 'none';
+        
+        if (currentQ < questions.length - 1) {
+            nextBtn.style.display = 'block';
+        } else {
+            finishBtn.style.display = 'block';
+            progressFill.style.width = '100%';
+            clearInterval(timerInterval); 
+        }
+        
+        feedbackBox.style.display = 'block';
+        if (isCorrect) {
+            feedbackBox.className = 'feedback correct';
+            feedbackBox.innerHTML = `<strong>✅ CORRECT!</strong><div class="pathology">${questions[currentQ].pathology}</div>`;
+        } else {
+            feedbackBox.className = 'feedback incorrect';
+            feedbackBox.innerHTML = `<strong>❌ INCORRECT.</strong> The correct answer is <b>${letters[questions[currentQ].correct]}</b>.<div class="pathology">${questions[currentQ].pathology}</div>`;
+        }
+    }
+
+    function nextQuestion() {
+        currentQ++;
+        loadQuestion(currentQ);
+    }
+
+    function finishTest() {
+        generateCodeAndShow('completion-view');
+    }
+
+    function forceSubmitTest() {
+        if (selectedOptionIndex === null && currentQ < questions.length) {
+            studentSessionData.push({
+                qNum: currentQ + 1,
+                direction: questions[currentQ].direction,
+                answer: "BLANK",
+                status: "FAIL (TIME UP)",
+                time: Math.round((Date.now() - questionStartTime) / 1000)
+            });
+        }
+        document.getElementById('end-title').innerText = "⏰ TIME IS UP!";
+        document.getElementById('end-title').style.color = "var(--danger)";
+        document.getElementById('end-msg').innerText = "The 71-second pace was not met. Copy the code for your teacher.";
+        generateCodeAndShow('completion-view');
+    }
+
+    function generateCodeAndShow(view) {
+        const rawJson = JSON.stringify(studentSessionData);
+        const encodedData = btoa(unescape(encodeURIComponent(rawJson))); 
+        document.getElementById('submission-code').innerText = encodedData;
+        switchView(view);
+    }
+
+    function copyCode() {
+        const codeText = document.getElementById('submission-code').innerText;
+        navigator.clipboard.writeText(codeText).then(() => {
+            alert("✅ Secure code copied! Send to Teacher Portal.");
+        });
+    }
+
+    // --- TEACHER PORTAL ---
+    function openTeacherPortal() {
+        const pass = prompt("Enter Teacher Password (leave blank):");
+        if(pass !== null) switchView('teacher-view');
+    }
+
+    function returnToQuiz() {
+        switchView('quiz-view');
+    }
+
+    function decodeData() {
+        const inputCode = document.getElementById('teacher-code-input').value.trim();
+        try {
+            const decodedJson = decodeURIComponent(escape(atob(inputCode)));
+            const dataArray = JSON.parse(decodedJson);
+            
+            let htmlRows = '';
+            let totalTime = 0;
+            let correctCount = 0;
+
+            dataArray.forEach(item => {
+                totalTime += item.time;
+                if(item.status === 'PASS') correctCount++;
+                
+                const statusClass = item.status === 'PASS' ? 'pass' : 'fail';
+                htmlRows += `<tr>
+                    <td>${item.qNum}</td>
+                    <td>${item.direction}</td>
+                    <td>${item.answer}</td>
+                    <td class="${statusClass}">${item.status}</td>
+                    <td>${item.time}s</td>
+                </tr>`;
+            });
+
+            const avgTime = dataArray.length > 0 ? Math.round(totalTime / dataArray.length) : 0;
+            const accuracy = dataArray.length > 0 ? Math.round((correctCount / dataArray.length) * 100) : 0;
+
+            document.getElementById('stats-summary').innerHTML = `
+                <span>Score: ${correctCount} / ${dataArray.length} (${accuracy}%)</span>
+                <span>Active Time: ${Math.floor(totalTime/60)}m ${totalTime%60}s</span>
+                <span>Avg Time/Question: ${avgTime}s (Target: <71s)</span>
+            `;
+
+            document.getElementById('report-table-body').innerHTML = htmlRows;
+            document.getElementById('teacher-dashboard').style.display = 'block';
+
+        } catch (e) {
+            alert("❌ Invalid Code! Ensure you copied the entire string.");
+        }
+    }
+
+    loadQuestion(0);
+    startTimer();
+</script>
+</body>
+</html>
